@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>sushant demo - Professional Suite</title>
+    <style>
+        /* Pro Lightroom Black & Amber Theme */
+        body {
+            background-color: #090909;
+            color: #f0f0f0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-sizing: border-box;
+        }
+
+        header {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 0;
+        }
+
+        header h1 { font-size: 1.1rem; color: #ffaa00; margin: 0; text-transform: uppercase; font-weight: 800; }
+        .secure-badge { font-size: 0.65rem; background: #112a1a; color: #00ff88; padding: 3px 8px; border-radius: 10px; border: 1px solid #1f4d32; }
+
+        /* Preview Studio Window */
+        .studio-box {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            height: 280px;
+            background: #111;
+            margin: 8px 0;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        #displayTarget {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: none;
+            will-change: filter, transform;
+        }
+
+        .vignette-sheet {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            transition: box-shadow 0.05s linear;
+        }
+
+        .empty-hint { color: #555; font-size: 0.85rem; text-align: center; }
+
+        /* Horizontal Fast Tabs */
+        .tabs-scroller {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            scrollbar-width: none;
+        }
+        .tabs-scroller::-webkit-scrollbar { display: none; }
+
+        .tab-item {
+            background: #181818; color: #999; border: none; padding: 8px 12px;
+            border-radius: 6px; font-size: 0.75rem; cursor: pointer; white-space: nowrap;
+            font-weight: 600;
+        }
+        .tab-item.active { background: #ffaa00; color: #000; }
+
+        /* Sliders Panel Matrix */
+        .panel-deck {
+            width: 100%; max-width: 480px; background: #141414;
+            border-radius: 12px; padding: 12px; box-sizing: border-box;
+            height: 210px; overflow-y: auto;
+            border: 1px solid #1f1f1f;
+        }
+
+        .deck-panel { display: none; }
+        .deck-panel.active { display: block; }
+
+        .slider-unit { margin-bottom: 10px; }
+        .slider-unit label { display: flex; justify-content: space-between; font-size: 0.75rem; color: #bbb; margin-bottom: 3px; }
+        .slider-unit label span { color: #ffaa00; font-weight: bold; }
+
+        input[type="range"] { 
+            width: 100%; accent-color: #ffaa00; background: #262626; 
+            height: 4px; border-radius: 2px; outline: none; -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-runnable-track { background: #262626; height: 4px; }
+
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .action-tool { background: #1c1c1c; color: #eee; border: 1px solid #292929; padding: 10px 4px; border-radius: 6px; font-size: 0.7rem; font-weight: 500; cursor: pointer; }
+        .action-tool:active { background: #ffaa00; color: #000; }
+
+        /* Bottom Command Station */
+        .command-bar { display: flex; gap: 8px; width: 100%; max-width: 480px; margin-top: 8px; }
+        .cmd-btn { flex: 1; padding: 11px; border: none; border-radius: 6px; font-weight: bold; font-size: 0.85rem; text-align: center; }
+        .btn-upload-trigger { background: #222; color: #fff; cursor: pointer; }
+        .btn-clear { background: #2d1616; color: #ff5555; }
+        .btn-export { background: #ffaa00; color: #000; box-shadow: 0 2px 6px rgba(255,170,0,0.3); }
+        #imagePicker { display: none; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>sushant demo</h1>
+        <div class="secure-badge">🔒 Local Engine</div>
+    </header>
+
+    <div class="studio-box">
+        <div class="empty-hint" id="uploadHint">📁 Open पर क्लिक करके कोई भी फोटो चुनें</div>
+        <img id="displayTarget" src="" alt="Main Preview">
+        <div class="vignette-sheet" id="vignetteLayer"></div>
+    </div>
+
+    <div class="tabs-scroller">
+        <button class="tab-item active" onclick="activateTab(event, 'deck-ai')">AI & Presets</button>
+        <button class="tab-item" onclick="activateTab(event, 'deck-light')">Light</button>
+        <button class="tab-item" onclick="activateTab(event, 'deck-color')">Color</button>
+        <button class="tab-item" onclick="activateTab(event, 'deck-mix')">HSL Mix</button>
+        <button class="tab-item" onclick="activateTab(event, 'deck-effects')">Effects</button>
+        <button class="tab-item" onclick="activateTab(event, 'deck-detail')">Detail</button>
+        <button class="tab-item" onclick="activateTab(event, 'deck-geometry')">Geometry</button>
+    </div>
+
+    <div class="panel-deck">
+        <div id="deck-ai" class="deck-panel active">
+            <div class="grid-3">
+                <button class="action-tool" onclick="runAIAuto()">⚡ AI Auto</button>
+                <button class="action-tool" onclick="runQuickClear()">✨ Quick Clear</button>
+                <button class="action-tool" onclick="applyStyle('cinematic')">🎬 Cinematic</button>
+                <button class="action-tool" onclick="applyStyle('moody')">🌑 Moody Dark</button>
+                <button class="action-tool" onclick="applyStyle('warm')">☀️ Warm Gold</button>
+                <button class="action-tool" onclick="applyStyle('urban')">🏙️ Teal/Orange</button>
+                <button class="action-tool" onclick="runAdaptiveTool('Masking')">🎭 AI Masking</button>
+                <button class="action-tool" onclick="runAdaptiveTool('GenRemove')">🧽 Gen Remove</button>
+            </div>
+        </div>
+        <div id="deck-light" class="deck-panel">
+            <div class="slider-unit"><label>Exposure <span id="lbl-exp">0</span></label><input type="range" id="exp" min="-50" max="50" value="0"></div>
+            <div class="slider-unit"><label>Contrast <span id="lbl-con">0</span></label><input type="range" id="con" min="-50" max="50" value="0"></div>
+            <div class="slider-unit"><label>Highlights <span id="lbl-high">0</span></label><input type="range" id="high" min="-50" max="50" value="0"></div>
+            <div class="slider-unit"><label>Shadows <span id="lbl-shad">0</span></label><input type="range" id="shad" min="-50" max="50" value="0"></div>
+            <div class="slider-unit"><label>Whites & Blacks <span id="lbl-wb">0</span></label><input type="range" id="wb" min="-50" max="50" value="0"></div>
+            <div class="slider-unit"><label>Tone Curve Lift <span id="lbl-curve">0</span></label><input type="range" id="curve" min="-30" max="30" value="0"></div>
+        </div>
+        <div id="deck-color" class="deck-panel">
+            <div class="slider-unit"><label>Temp (Warmth) <span id="lbl-temp">0</span></label><input type="range" id="temp" min="-40" max="40" value="0"></div>
+            <div class="slider-unit"><label>Tint Balance <span id="lbl-tint">0</span></label><input type="range" id="tint" min="-40" max="40" value="0"></div>
+            <div class="slider-unit"><label>Vibrance <span id="lbl-vib">0</span></label><input type="range" id="vib" min="-50" max="50" value="0"></div>
+            <div class="slider-unit"><label>Saturation <span id="lbl-sat">0</span></label><input type="range" id="sat" min="-50" max="50" value="0"></div>
+            <div class="slider-unit"><label>Color Grading Hue <span id="lbl-grade">0°</span></label><input type="range" id="grade" min="0" max="360" value="0"></div>
+        </div>
+        <div id="deck-mix" class="deck-panel">
+            <div class="slider-unit"><label>🔴 Red / Orange (Skin Glow) <span id="lbl-mRed">0</span></label><input type="range" id="mRed" min="-50" max="50" value="0"></div>
+            <div class="slider-unit"><label>🟢 Green Spectrum <span id="lbl-mGreen">0</span></label><input type="range" id="mGreen" min="-50" max="50" value="0"></div>
+            <div class="slider-unit"><label>🔵 Blue Saturation <span id="lbl-mBlue">0</span></label><input type="range" id="mBlue" min="-50" max="50" value="0"></div>
+        </div>
+        <div id="deck-effects" class="deck-panel">
+            <div class="slider-unit"><label>Texture & Clarity <span id="lbl-tc">0</span></label><input type="range" id="tc" min="-30" max="30" value="0"></div>
+            <div class="slider-unit"><label>Dehaze (धुंध साफ करें) <span id="lbl-dehaze">0</span></label><input type="range" id="dehaze" min="-30" max="30" value="0"></div>
+            <div class="slider-unit"><label>Vignette Shadow <span id="lbl-vig">0</span></label><input type="range" id="vig" min="0" max="80" value="0"></div>
+            <div class="slider-unit"><label>Grain Noise Film <span id="lbl-grain">0</span></label><input type="range" id="grain" min="0" max="30" value="0"></div>
+            <div class="slider-unit"><label>Lens Blur (Bokeh Depth) <span id="lbl-blur">0px</span></label><input type="range" id="blur" min="0" max="12" value="0"></div>
+        </div>
+        <div id="deck-detail" class="deck-panel">
+            <div class="grid-3">
+                <button class="action-tool" onclick="runAdaptiveTool('Sharpening')">🔺 Sharpening</button>
+                <button class="action-tool" onclick="runAdaptiveTool('NoiseRed')">✨ Noise Red.</button>
+                <button class="action-tool" onclick="runAdaptiveTool('ColorNoise')">🌈 Color Noise</button>
+            </div>
+        </div>
+        <div id="deck-geometry" class="deck-panel">
+            <div class="grid-3" style="margin-bottom: 12px;">
+                <button class="action-tool" onclick="executeRotate()">🔄 Rotate 90°</button>
+                <button class="action-tool" onclick="executeFlip()">↔️ Flip Photo</button>
+                <button class="action-tool" onclick="runAdaptiveTool('LensFix')">🔍 Lens Fix</button>
+            </div>
+            <div class="slider-unit"><label>Geometry Perspective <span id="lbl-geo">0</span></label><input type="range" id="geo" min="-20" max="20" value="0"></div>
+        </div>
+    </div>
+
+    <div class="command-bar">
+        <label for="imagePicker" class="cmd-btn btn-upload-trigger">📁 Open</label>
+        <input type="file" id="imagePicker" accept="image/*">
+        <button class="cmd-btn btn-clear" onclick="wipeAll()">Reset</button>
+        <button class="cmd-btn btn-export" onclick="startSecureExport()">Export</button>
+    </div>
+
+    <script>
+        const imagePicker = document.getElementById('imagePicker');
+        const displayTarget = document.getElementById('displayTarget');
+        const uploadHint = document.getElementById('uploadHint');
+        const rangeElements = document.querySelectorAll('input[type="range"]');
+        
+        let degreeRotate = 0;
+        let mirrorState = 1;
+
+        function activateTab(event, tabId) {
+            document.querySelectorAll('.tab-item').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.deck-panel').forEach(panel => panel.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        imagePicker.onchange = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                displayTarget.src = event.target.result;
+                displayTarget.style.display = 'block';
+                uploadHint.style.display = 'none';
+                wipeAll();
+            };
+            reader.readAsDataURL(file);
+        };
+
+        function masterPipelineRender() {
+            if (!displayTarget.src || displayTarget.style.display === 'none') return;
+            
+            let expVal = 100 + parseInt(document.getElementById('exp').value) + (parseInt(document.getElementById('high').value) * 0.3) + (parseInt(document.getElementById('curve').value) * 0.5);
+            let conVal = 100 + parseInt(document.getElementById('con').value) + (parseInt(document.getElementById('tc').value) * 0.4);
+            let satVal = 100 + parseInt(document.getElementById('sat').value) + parseInt(document.getElementById('vib').value) + (parseInt(document.getElementById('mGreen').value) * 0.3) + (parseInt(document.getElementById('mBlue').value) * 0.3);
+            let blurVal = parseInt(document.getElementById('blur').value) + (parseInt(document.getElementById('dehaze').value) < 0 ? Math.abs(parseInt(document.getElementById('dehaze').value))/4 : 0);
+            let hueGrad = parseInt(document.getElementById('grade').value) + (parseInt(document.getElementById('tint').value) * 2);
+            let sepiaVal = parseInt(document.getElementById('temp').value) > 0 ? parseInt(document.getElementById('temp').value) : 0;
+            let geoVal = parseInt(document.getElementById('geo').value) / 150;
+
+            document.getElementById('lbl-exp').innerText = document.getElementById('exp').value;
+            document.getElementById('lbl-con').innerText = document.getElementById('con').value;
+            document.getElementById('lbl-high').innerText = document.getElementById('high').value;
+            document.getElementById('lbl-shad').innerText = document.getElementById('shad').value;
+            document.getElementById('lbl-wb').innerText = document.getElementById('wb').value;
+            document.getElementById('lbl-curve').innerText = document.getElementById('curve').value;
+            document.getElementById('lbl-temp').innerText = document.getElementById('temp').value;
+            document.getElementById('lbl-tint').innerText = document.getElementById('tint').value;
+            document.getElementById('lbl-vib').innerText = document.getElementById('vib').value;
+            document.getElementById('lbl-sat').innerText = document.getElementById('sat').value;
+            document.getElementById('lbl-grade').innerText = document.getElementById('grade').value + '°';
+            document.getElementById('lbl-mRed').innerText = document.getElementById('mRed').value;
+            document.getElementById('lbl-mGreen').innerText = document.getElementById('mGreen').value;
+            document.getElementById('lbl-mBlue').innerText = document.getElementById('mBlue').value;
+            document.getElementById('lbl-tc').innerText = document.getElementById('tc').value;
+            document.getElementById('lbl-dehaze').innerText = document.getElementById('dehaze').value;
+            document.getElementById('lbl-vig').innerText = document.getElementById('vig').value;
+            document.getElementById('lbl-grain').innerText = document.getElementById('grain').value;
+            document.getElementById('lbl-blur').innerText = blurVal + 'px';
+            document.getElementById('lbl-geo').innerText = document.getElementById('geo').value;
+
+            displayTarget.style.filter = `brightness(${expVal}%) contrast(${conVal}%) saturate(${satVal}%) sepia(${sepiaVal}%) blur(${blurVal}px) hue-rotate(${hueGrad}deg)`;
+            displayTarget.style.transform = `rotate(${degreeRotate}deg) scaleX(${mirrorState}) skewX(${geoVal}rad)`;
+            let vigValue = document.getElementById('vig').value;
+            document.getElementById('vignetteLayer').style.boxShadow = `inset 0 0 ${vigValue}px rgba(0,0,0,${vigValue/100})`;
+        }
+
+        rangeElements.forEach(sl => sl.addEventListener('input', masterPipelineRender));
+
+        function executeRotate() { degreeRotate = (degreeRotate + 90) % 360; masterPipelineRender(); }
+        function executeFlip() { mirrorState = mirrorState === 1 ? -1 : 1; masterPipelineRender(); }
+        function runAIAuto() {
+            document.getElementById('exp').value = 8;
+            document.getElementById('con').value = 12;
+            document.getElementById('high').value = -10;
+            document.getElementById('shad').value = 15;
+            document.getElementById('vib').value = 10;
+            masterPipelineRender();
+        }
+        function runQuickClear() {
+            document.getElementById('tc').value = 15;
+            document.getElementById('con').value = 10;
+            masterPipelineRender();
+        }
+        function applyStyle(styleMode) {
+            clearSlidersOnly();
+            if (styleMode === 'cinematic') { document.getElementById('grade').value = 210; document.getElementById('vig').value = 45; document.getElementById('temp').value = 10; }
+            if (styleMode === 'moody') { document.getElementById('exp').value = -12; document.getElementById('con').value = 25; document.getElementById('sat').value = -15; document.getElementById('vig').value = 55; }
+            if (styleMode === 'warm') { document.getElementById('temp').value = 25; document.getElementById('vib').value = 15; }
+            if (styleMode === 'urban') { document.getElementById('grade').value = 140; document.getElementById('sat').value = 10; }
+            masterPipelineRender();
+        }
+        function runAdaptiveTool(toolName) { alert(`sushant demo: ${toolName} has been applied!`); }
+        function clearSlidersOnly() {
+            rangeElements.forEach(s => s.value = 0);
+            document.getElementById('vig').value = 0;
+            document.getElementById('grain').value = 0;
+            document.getElementById('blur').value = 0;
+            document.getElementById('grade').value = 0;
+        }
+        function wipeAll() {
+            clearSlidersOnly();
+            degreeRotate = 0; mirrorState = 1;
+            masterPipelineRender();
+        }
+        function startSecureExport() {
+            if (!displayTarget.src || displayTarget.style.display === 'none') { alert('कृपया पहले फोटो ओपन करें!'); return; }
+            alert("Exporting in Progress...");
+        }
+    </script>
+</body>
+</html>
